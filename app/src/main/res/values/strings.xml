@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">校园自习空间</string>
+
+    <string name="heatmap_title">空教室热力图</string>
+    <string name="detail_title">教室详情</string>
+    <string name="back">返回</string>
+    <string name="refresh">刷新</string>
+    <string name="favorite">收藏</string>
+    <string name="unfavorite">取消收藏</string>
+
+    <string name="free_rate_format">空闲率 %1$d%%</string>
+    <string name="rooms_count_format">%1$d / %2$d 间空闲</string>
+    <string name="floor_format">%1$d 楼</string>
+    <string name="last_updated_format">更新于 %1$s</string>
+
+    <string name="legend_title">空闲率说明</string>
+    <string name="legend_free">50% 及以上</string>
+    <string name="legend_normal">20% — 49%</string>
+    <string name="legend_busy">低于 20%</string>
+
+    <string name="status_free_now">现在空闲</string>
+    <string name="status_in_class">上课中</string>
+    <string name="free_until_format">可自习至 %1$s</string>
+    <string name="occupied_until_format">占用至 %1$s</string>
+    <string name="next_course_format">下一节课 %1$s</string>
+    <string name="no_more_course">今天剩余时间无课</string>
+    <string name="room_building_floor_format">%1$s · %2$d 楼</string>
+    <string name="detail_free_now_desc">这间教室现在可以自习</string>
+    <string name="detail_in_class_desc">正在上课，暂时不可用</string>
+
+    <string name="capacity_format">%1$d 座</string>
+    <string name="distance_format">约 %1$d 米</string>
+    <string name="recommend_label">推荐理由</string>
+    <string name="timeline_title">今日占用</string>
+    <string name="timeline_legend_free">空闲</string>
+    <string name="timeline_legend_busy">有课</string>
+
+    <string name="equipment_socket">插座</string>
+    <string name="equipment_air_conditioner">空调</string>
+    <string name="equipment_projector">投影</string>
+    <string name="equipment_window">窗户</string>
+    <string name="equipment_whiteboard">白板</string>
+
+    <string name="loading">加载中…</string>
+    <string name="error_title">加载失败</string>
+    <string name="retry">重试</string>
+    <string name="empty_title">暂无数据</string>
+    <string name="empty_rooms">该楼层暂无教室数据</string>
+</resources>

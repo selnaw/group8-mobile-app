@@ -145,7 +145,7 @@ UI → ViewModel → UseCase → Repository → LocalDataSource / RemoteDataSour
 
 | 类别 | 选型 | 说明 |
 | --- | --- | --- |
-| 语言 / 平台 | Kotlin + Android | minSdk 26，targetSdk / compileSdk 35 |
+| 语言 / 平台 | Kotlin + Android | minSdk 26，compileSdk / targetSdk 37（按开发机 SDK 环境） |
 | UI | Jetpack Compose + Material 3 | 单 Activity + Navigation Compose |
 | 架构 | MVVM + Repository | ViewModel 暴露 `StateFlow<UiState>` |
 | 本地存储 | Room + DataStore | Room 存教室/课程数据，DataStore 存收藏与筛选偏好 |
