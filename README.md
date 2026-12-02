@@ -175,6 +175,8 @@ UI → ViewModel → UseCase → Repository → LocalDataSource / RemoteDataSour
 | 提交规范 | Conventional Commits |
 | 时间类型 | domain 层用 `LocalTime / LocalDate`，JSON 用 ISO-8601 |
 | 数据源 | `assets/mock` + MockRepository，预留 RemoteRepository |
+| 软件风格 | 轻量工具型 + 数据可视化，清爽克制、无广告 |
+| 品牌色 | 主色蓝 `#2563EB`，禁用 Dynamic Color |
 | 工程模块 | 单 `app` 模块，前期不拆分多模块 |
 
 ### 8.2 工程结构与命名
@@ -244,20 +246,116 @@ RoomCard(
 )
 ```
 
+```
+BuildingOccupancy(
+  buildingId: String,
+  buildingName: String,
+  freeRate: Float,          // 0.0—1.0，当前空闲率
+  freeRoomCount: Int,
+  totalRoomCount: Int,
+  lastUpdated: Instant
+)
+```
+
+```
+RoomDetail(
+  room: RoomCard,
+  sessions: List<CourseSession>,   // 当天全部课程
+  freeUntil: LocalTime?,
+  nextCourseTime: LocalTime?
+)
+```
+
 - 时间统一：domain 层使用 `java.time.LocalTime / LocalDate`，JSON 与数据库使用 ISO-8601 字符串，禁止混用时间戳。
 - 节次映射由 A 统一定义（1—12 节及对应起止时间），全组引用同一份常量，不得各自定义。
 - 周次 `weeks` 统一在数据层解析，UI 层不直接处理原始字段。
 - 设备枚举固定为 `SOCKET, AIR_CONDITIONER, PROJECTOR, WINDOW, WHITEBOARD`，新增需组内确认。
 - 空值语义：无课、无下一节课统一用 `null`，禁止用 `-1`、`""` 代替。
 
-### 8.6 UI 与设计统一
+### 8.6 软件风格与视觉规范（已确定）
 
-- 使用 Material 3 主题，颜色、字号、间距全部引用 `Theme` / `Dimens`，禁止硬编码色值。
-- 间距采用 4dp 网格：4 / 8 / 12 / 16 / 24 / 32。
-- 每个列表页必须实现四态：Loading（骨架屏）、Success、Empty（带下一步引导）、Error（可重试）。
-- 热力图颜色语义固定：绿 = 空闲率高，黄 = 一般，红 = 接近满；同时用数字/图标标注，兼顾色盲用户。
-- 文案统一放 `strings.xml`，不写死在 Composable 中；中文文案由组内统一审定。
-- 展示格式统一：时间 `14:30-16:30`，距离 `约 120 米`，剩余时长 `剩余 45 分钟`。
+**整体风格**：轻量工具型 + 数据可视化。关键词：清爽、克制、信息优先、无广告。
+
+禁止：拟物化、大面积渐变、装饰性插画、开屏广告、弹跳/循环动效。
+
+**色彩**（禁用 Dynamic Color，固定品牌色，避免与热力图语义色冲突）：
+
+| Token | Light | Dark | 用途 |
+| --- | --- | --- | --- |
+| Primary | #2563EB | #7AA2FF | 主按钮、选中态、链接 |
+| OnPrimary | #FFFFFF | #0B1220 | 主色上的文字 |
+| PrimaryContainer | #DBEAFE | #1E3A8A | 选中背景、标签底 |
+| Background | #F7F8FA | #0F1115 | 页面背景 |
+| Surface | #FFFFFF | #171A1F | 卡片、弹层 |
+| OnSurface | #111827 | #E8EAED | 主文字 |
+| OnSurfaceVariant | #5B6472 | #9AA3AF | 次要文字 |
+| Outline | #E3E7EC | #2A2F36 | 分割线、卡片描边 |
+| StatusFree | #16A34A | #22C55E | 空闲充足 |
+| StatusNormal | #F59E0B | #FBBF24 | 较紧张 |
+| StatusBusy | #DC2626 | #EF4444 | 无空 / 已满 |
+
+状态阈值固定：空闲率 ≥50% 为绿，20%—49% 为黄，<20% 为红。
+
+**字体**（系统字体，字号 / 行高）：
+
+| 层级 | 字号 | 字重 | 用途 |
+| --- | --- | --- | --- |
+| Display | 28/36 | Bold | 详情页教室号 |
+| Title | 22/28 | SemiBold | 页面标题 |
+| Subtitle | 17/24 | SemiBold | 卡片标题、教室名 |
+| Body | 15/22 | Regular | 正文 |
+| Caption | 13/18 | Regular | 距离、时间、辅助信息 |
+| Label | 12/16 | Medium | 标签、图例 |
+
+**间距 / 圆角 / 高度**：
+
+- 间距采用 4dp 网格：4 / 8 / 12 / 16 / 24 / 32 / 48
+- 页面左右边距 16dp，卡片内边距 16dp，卡片间距 12dp
+- 圆角：卡片 16dp，按钮/输入框 12dp，Chip 999dp，热力图格子 8dp
+- 高度：默认 0dp 阴影，卡片用 1dp Outline 描边；BottomSheet 顶部圆角 24dp
+
+**图标 / 图片**：
+
+- 使用 Material Symbols Rounded，24dp，颜色与所在文字一致
+- 不使用装饰性插画；空状态可用单个线性图标
+- 图片资源统一 WebP，禁止使用网络占位图
+
+**核心组件规范**：
+
+| 组件 | 规范 |
+| --- | --- |
+| RoomCard | 高约 96dp；第一行教室号（Subtitle）+ 距离（Caption）；第二行空闲时段、容量、设备 Chip；第三行推荐理由（Caption，Primary 色） |
+| EquipmentChip | 高 24dp，圆角 999dp，16dp 图标 + 12sp 文字，底色 SurfaceVariant |
+| TimeFilter | 顶部 SegmentedButton：现在 / 1 小时 / 2 小时，选中项 PrimaryContainer |
+| HeatmapCell | 最小 44×44dp，状态底色 + 教室号（12sp）；对比不足时加 1dp 描边；点击进入详情 |
+| HeatmapLegend | 底部固定图例：绿/黄/红 + 阈值说明，必须同时显示数字，不能只靠颜色 |
+| RoomTimeline | 08:00—22:00 横向时间轴；空闲段浅绿，占用段灰蓝并标注课程简称；当前时间用 2dp Primary 竖线 |
+| EmptyState | 线性图标 + 一句结论 + 一个行动按钮，不堆砌文案 |
+| ErrorState | 说明原因 + 重试按钮；已有缓存内容保留展示 |
+
+**动效**：
+
+- 时长 150—250ms，标准缓动；仅用于页面切换、筛选切换、骨架屏（Shimmer 1.2s）
+- 禁止弹跳、视差、循环装饰动画
+
+**深色模式**：
+
+- 跟随系统，同时提供手动切换；所有颜色走 Theme Token
+- 状态色在深色下提高亮度，对比度 ≥ 4.5:1
+
+**文案风格**：
+
+- 结论先行、短句、不用感叹号、不用「抱歉」
+- 空状态必须给下一步；错误说明原因 + 可执行动作
+- 示例：
+  - 推荐理由：「离你约 120 米 · 未来 2 小时无课」
+  - 空状态：「这栋楼暂时没有符合条件的教室」+「查看 1 小时后」
+  - 错误：「数据加载失败」+「重试」
+
+**无障碍**：
+
+- 触摸区域 ≥48dp；支持系统字体放大；图标按钮必须有 `contentDescription`
+- 热力图与时间轴的信息不能只靠颜色传递，需配合数字或文字
 
 ### 8.7 数据与资源
 
