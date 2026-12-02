@@ -2,6 +2,7 @@ package com.group8.campusspace.ui.heatmap
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +24,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -33,9 +35,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.group8.campusspace.R
 import com.group8.campusspace.data.repository.RoomRepository
 import com.group8.campusspace.ui.common.formatHm
+import com.group8.campusspace.ui.components.BuildingListSkeleton
 import com.group8.campusspace.ui.components.EmptyState
 import com.group8.campusspace.ui.components.ErrorState
-import com.group8.campusspace.ui.components.LoadingState
+import com.group8.campusspace.ui.components.RoomGridSkeleton
 import com.group8.campusspace.ui.heatmap.components.BuildingOccupancyCard
 import com.group8.campusspace.ui.heatmap.components.HeatmapLegend
 import com.group8.campusspace.ui.heatmap.components.RoomGridCell
@@ -85,26 +88,30 @@ fun HeatmapScreen(
             )
         }
     ) { innerPadding ->
-        Box(
+        PullToRefreshBox(
+            isRefreshing = state.isRefreshing,
+            onRefresh = viewModel::refresh,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            when {
-                state.isLoading && state.buildings.isEmpty() -> LoadingState()
-                state.errorMessage != null -> ErrorState(
-                    message = state.errorMessage.orEmpty(),
-                    onRetry = viewModel::refresh
-                )
-                selectedBuilding == null -> BuildingOverview(
-                    state = state,
-                    onBuildingClick = viewModel::selectBuilding
-                )
-                else -> FloorView(
-                    state = state,
-                    onFloorSelect = viewModel::selectFloor,
-                    onRoomClick = onRoomClick
-                )
+            Box(modifier = Modifier.fillMaxSize()) {
+                when {
+                    state.isLoading && state.buildings.isEmpty() -> BuildingListSkeleton()
+                    state.errorMessage != null -> ErrorState(
+                        message = state.errorMessage.orEmpty(),
+                        onRetry = viewModel::refresh
+                    )
+                    selectedBuilding == null -> BuildingOverview(
+                        state = state,
+                        onBuildingClick = viewModel::selectBuilding
+                    )
+                    else -> FloorView(
+                        state = state,
+                        onFloorSelect = viewModel::selectFloor,
+                        onRoomClick = onRoomClick
+                    )
+                }
             }
         }
     }
@@ -168,24 +175,32 @@ private fun FloorView(
             }
         }
 
-        when {
-            state.isLoading -> LoadingState(Modifier.weight(1f))
-            state.rooms.isEmpty() -> EmptyState(
-                message = stringResource(R.string.empty_rooms),
-                modifier = Modifier.weight(1f)
-            )
-            else -> LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                gridItems(state.rooms, key = { it.room.id }) { room ->
-                    RoomGridCell(
-                        availability = room,
-                        onClick = { onRoomClick(room.room.id) }
-                    )
+        BoxWithConstraints(modifier = Modifier.weight(1f)) {
+            // 手机 2 列、大屏平板 3 列、超宽屏 4 列
+            val columnCount = when {
+                maxWidth >= 840.dp -> 4
+                maxWidth >= 600.dp -> 3
+                else -> 2
+            }
+            when {
+                state.isLoading -> RoomGridSkeleton()
+                state.rooms.isEmpty() -> EmptyState(
+                    message = stringResource(R.string.empty_rooms),
+                    modifier = Modifier.fillMaxSize()
+                )
+                else -> LazyVerticalGrid(
+                    columns = GridCells.Fixed(columnCount),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    gridItems(state.rooms, key = { it.room.id }) { room ->
+                        RoomGridCell(
+                            availability = room,
+                            onClick = { onRoomClick(room.room.id) }
+                        )
+                    }
                 }
             }
         }

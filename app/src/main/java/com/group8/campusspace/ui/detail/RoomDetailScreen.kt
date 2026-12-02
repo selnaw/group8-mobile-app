@@ -36,7 +36,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,14 +51,14 @@ import com.group8.campusspace.domain.model.OccupancyLevel
 import com.group8.campusspace.domain.model.RoomDetail
 import com.group8.campusspace.domain.time.ClassSlots
 import com.group8.campusspace.ui.common.formatHm
+import com.group8.campusspace.ui.common.rememberCurrentTime
+import com.group8.campusspace.ui.components.DetailSkeleton
 import com.group8.campusspace.ui.components.EmptyState
 import com.group8.campusspace.ui.components.EquipmentChip
 import com.group8.campusspace.ui.components.ErrorState
-import com.group8.campusspace.ui.components.LoadingState
 import com.group8.campusspace.ui.detail.components.RoomTimeline
 import com.group8.campusspace.ui.theme.occupancyColor
 import java.time.LocalDate
-import java.time.LocalTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -122,7 +121,7 @@ fun RoomDetailScreen(
                 .padding(innerPadding)
         ) {
             when {
-                state.isLoading -> LoadingState()
+                state.isLoading -> DetailSkeleton()
                 state.errorMessage != null -> ErrorState(
                     message = state.errorMessage.orEmpty(),
                     onRetry = viewModel::retry
@@ -221,7 +220,7 @@ private fun HeaderCard(
 @Composable
 private fun TimelineCard(detail: RoomDetail) {
     val dayOfWeek = LocalDate.now().dayOfWeek.value
-    val now = remember { LocalTime.now() }
+    val now = rememberCurrentTime()
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -238,7 +237,7 @@ private fun TimelineCard(detail: RoomDetail) {
             RoomTimeline(
                 sessions = detail.sessions,
                 dayOfWeek = dayOfWeek,
-                currentSlotIndex = ClassSlots.currentSlot(now)?.index
+                now = now
             )
             Spacer(Modifier.height(8.dp))
             Row(

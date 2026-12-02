@@ -11,6 +11,8 @@ import com.group8.campusspace.domain.model.RoomAvailability
 import com.group8.campusspace.domain.usecase.GetBuildingOccupancyUseCase
 import com.group8.campusspace.domain.usecase.GetRoomAvailabilityUseCase
 import java.time.Instant
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +21,7 @@ import kotlinx.coroutines.launch
 
 data class HeatmapUiState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val errorMessage: String? = null,
     val buildings: List<BuildingOccupancy> = emptyList(),
     val selectedBuildingId: String? = null,
@@ -39,10 +42,42 @@ class HeatmapViewModel(
 
     init {
         loadBuildings()
+        startAutoRefresh()
     }
 
+    /** 下拉刷新或顶部刷新按钮：保留已有内容，不显示整页骨架。 */
     fun refresh() {
-        loadBuildings(reloadRooms = _uiState.value.selectedBuildingId != null)
+        if (_uiState.value.isRefreshing) return
+        _uiState.update { it.copy(isRefreshing = true, errorMessage = null) }
+        viewModelScope.launch {
+            try {
+                val buildings = getBuildingOccupancy()
+                _uiState.update {
+                    it.copy(
+                        buildings = buildings,
+                        lastUpdated = buildings.firstOrNull()?.lastUpdated
+                    )
+                }
+                val buildingId = _uiState.value.selectedBuildingId
+                if (buildingId != null) {
+                    val rooms = getRoomAvailability(
+                        buildingId = buildingId,
+                        floor = _uiState.value.selectedFloor
+                    )
+                    _uiState.update { it.copy(rooms = rooms) }
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                if (_uiState.value.buildings.isEmpty()) {
+                    _uiState.update {
+                        it.copy(errorMessage = error.message ?: "加载失败")
+                    }
+                }
+            } finally {
+                _uiState.update { it.copy(isRefreshing = false) }
+            }
+        }
     }
 
     fun selectBuilding(buildingId: String) {
@@ -90,7 +125,7 @@ class HeatmapViewModel(
         }
     }
 
-    private fun loadBuildings(reloadRooms: Boolean = false) {
+    private fun loadBuildings() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             runCatching { getBuildingOccupancy() }
@@ -101,12 +136,6 @@ class HeatmapViewModel(
                             buildings = buildings,
                             lastUpdated = buildings.firstOrNull()?.lastUpdated
                         )
-                    }
-                    if (reloadRooms) {
-                        val buildingId = _uiState.value.selectedBuildingId
-                        if (buildingId != null) {
-                            loadRooms(buildingId, _uiState.value.selectedFloor)
-                        }
                     }
                 }
                 .onFailure { error ->
@@ -132,7 +161,38 @@ class HeatmapViewModel(
         }
     }
 
+    /** 每分钟静默刷新，保证空闲率与当前时间一致，不打断用户操作。 */
+    private fun startAutoRefresh() {
+        viewModelScope.launch {
+            while (true) {
+                delay(AUTO_REFRESH_MILLIS)
+                silentRefresh()
+            }
+        }
+    }
+
+    private fun silentRefresh() {
+        viewModelScope.launch {
+            val buildings = runCatching { getBuildingOccupancy() }
+                .getOrNull() ?: return@launch
+            _uiState.update {
+                it.copy(
+                    buildings = buildings,
+                    lastUpdated = buildings.firstOrNull()?.lastUpdated
+                )
+            }
+
+            val buildingId = _uiState.value.selectedBuildingId ?: return@launch
+            val rooms = runCatching {
+                getRoomAvailability(buildingId, _uiState.value.selectedFloor)
+            }.getOrNull() ?: return@launch
+            _uiState.update { it.copy(rooms = rooms) }
+        }
+    }
+
     companion object {
+        private const val AUTO_REFRESH_MILLIS = 60_000L
+
         fun factory(repository: RoomRepository): ViewModelProvider.Factory =
             viewModelFactory {
                 initializer {
