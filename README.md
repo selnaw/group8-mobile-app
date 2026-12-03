@@ -39,12 +39,14 @@
 | --- | --- | --- | --- |
 | F1 | 首页空教室列表 | 默认展示「现在有空」的教室，按距离 + 容量排序 | 打开 App 3 秒内看到列表；卡片含教学楼、教室号、空闲时段、容量、设备标签、距离 |
 | F2 | 时间筛选 | 支持「现在有空 / 1 小时内 / 2 小时内连续有空」 | 切换后列表实时更新；无结果有明确空状态 |
-| F3 | 教学楼热力图 | 按教学楼聚合空闲率，红黄绿展示 | 点教学楼可进入楼层/房间视图；颜色与空闲率对应 |
-| F4 | 教室详情页 | 今日占用时间轴、容量、设备、下一节有课时间、收藏按钮 | 能清楚看到「现在能不能坐、能坐多久」 |
+| ~~F3~~ | ~~教学楼热力图~~ | ~~按教学楼聚合空闲率，红黄绿展示~~ | ~~点教学楼可进入楼层/房间视图；颜色与空闲率对应~~ |
+| ~~F4~~ | ~~教室详情页~~ | ~~今日占用时间轴、容量、设备、下一节有课时间、收藏按钮~~ | ~~能清楚看到「现在能不能坐、能坐多久」~~ |
 | F5 | 教室收藏 | 收藏常用教室，首页可筛选「只看收藏」 | 收藏状态本地持久化，重启不丢 |
 | F6 | 模拟数据与数据层 | 本地 JSON/SQLite 模拟课程占用，Repository 接口可替换 | 断网可看当天缓存；可说明「替换数据源即可接真实教务」 |
 | F7 | 离线缓存与骨架屏 | 首次加载后缓存当天数据；冷启动骨架屏 | 断网打开不白屏；有缓存时秒开 |
 | F8 | 推荐解释 | 每张卡片给一句推荐理由 | 如「离你 120 米，接下来 2 小时无课」 |
+
+> 删除线表示 C 已在 `feat/c-heatmap-detail` 分支完成可运行示例（Mock 数据），真实数据与收藏/缓存仍待联调；进度见 [C-progress.md](docs/C-progress.md)。
 
 ### P1：建议完成（体验加分）
 
@@ -145,7 +147,7 @@ UI → ViewModel → UseCase → Repository → LocalDataSource / RemoteDataSour
 
 | 类别 | 选型 | 说明 |
 | --- | --- | --- |
-| 语言 / 平台 | Kotlin + Android | minSdk 26，targetSdk / compileSdk 35 |
+| 语言 / 平台 | Kotlin + Android | minSdk 26，compileSdk / targetSdk 37（按开发机 SDK 环境） |
 | UI | Jetpack Compose + Material 3 | 单 Activity + Navigation Compose |
 | 架构 | MVVM + Repository | ViewModel 暴露 `StateFlow<UiState>` |
 | 本地存储 | Room + DataStore | Room 存教室/课程数据，DataStore 存收藏与筛选偏好 |
@@ -174,19 +176,28 @@ UI → ViewModel → UseCase → Repository → LocalDataSource / RemoteDataSour
 | 分支模型 | `main` + `feat/*` / `fix/*` |
 | 提交规范 | Conventional Commits |
 | 时间类型 | domain 层用 `LocalTime / LocalDate`，JSON 用 ISO-8601 |
-| 数据源 | `assets/mock` + MockRepository，预留 RemoteRepository |
+| 数据源 | `assets/mock` + `MockAssetDataSource`，通过 `RoomDataSource` 预留远程实现 |
 | 软件风格 | 轻量工具型 + 数据可视化，清爽克制、无广告 |
 | 品牌色 | 主色蓝 `#2563EB`，禁用 Dynamic Color |
-| 工程模块 | 单 `app` 模块，前期不拆分多模块 |
+| 工程模块 | `:app`（UI）+ `:domain`（模型/算法/用例）+ `:data`（JSON/Repository） |
 
 ### 8.2 工程结构与命名
+
+- 工程按模块拆分，依赖方向固定为 `app → data → domain`，`domain` 不依赖 Android：
+
+```
+group8-mobile-app
+├── app/       # UI、导航、主题、assets/mock、MainActivity
+├── domain/    # model、time、algorithm、repository 接口、usecase
+└── data/      # local DTO、MockAssetDataSource、RoomRepositoryImpl
+```
 
 - 包结构统一如下，新增目录需在组内说明：
 
 ```
 com.group8.campusspace
-├── data/          # local（Room Entity/DAO/Database）、remote、repository
-├── domain/        # model、usecase
+├── data/          # local（DTO/DataSource）、repository 实现
+├── domain/        # model、time、algorithm、repository 接口、usecase
 ├── ui/            # home、heatmap、detail、favorites、settings、theme、components
 ├── navigation/    # 路由与导航图
 └── MainActivity.kt
@@ -271,6 +282,33 @@ RoomDetail(
 - 周次 `weeks` 统一在数据层解析，UI 层不直接处理原始字段。
 - 设备枚举固定为 `SOCKET, AIR_CONDITIONER, PROJECTOR, WINDOW, WHITEBOARD`，新增需组内确认。
 - 空值语义：无课、无下一节课统一用 `null`，禁止用 `-1`、`""` 代替。
+
+当前 Repository 与 UseCase 接口：
+
+```kotlin
+// domain/repository/RoomRepository.kt
+interface RoomRepository {
+    suspend fun getBuildings(): List<Building>
+    suspend fun getClassrooms(): List<Classroom>
+    suspend fun getSessions(classroomId: String, dayOfWeek: Int): List<CourseSession>
+    suspend fun getClassroom(roomId: String): Classroom?
+    suspend fun getSessionsForDay(dayOfWeek: Int): List<CourseSession>
+    suspend fun getLastUpdated(): Instant
+}
+
+// domain/usecase/GetFreeRoomsUseCase.kt
+suspend operator fun invoke(
+    range: TimeRange,
+    filters: RoomFilters = RoomFilters(),
+    now: LocalTime = LocalTime.now(),
+    dayOfWeek: Int = LocalDate.now().dayOfWeek.value
+): List<RoomCard>
+```
+
+- B 首页只依赖 `GetFreeRoomsUseCase` 和 `RoomCard`，不需要直接访问 Repository。
+- C 详情页调用 `getSessionsForDay()` 与 `getLastUpdated()`，推荐理由由 `RecommendReasonBuilder` 统一生成。
+- D 的缓存实现 `RoomDataSource` 后传给 `RoomRepositoryImpl(dataSource)`，不需要改 UseCase 与 UI。
+
 
 ### 8.6 软件风格与视觉规范（已确定）
 
@@ -372,6 +410,13 @@ RoomDetail(
 - `MainActivity`、导航、主题、`build.gradle.kts` 等公共文件变更需提前在群内说明，避免冲突。
 - 演示录屏、答辩材料统一归档到 `docs/`，由 D 维护。
 
+### 8.9 数据层模块说明（A 负责）
+
+- `domain/`：独立模块，放数据模型、节次常量、空闲算法、排序、推荐理由、Repository 接口与 UseCase，不引用任何 Android API。
+- `data/`：独立模块，放 JSON DTO、`MockAssetDataSource`、`RoomRepositoryImpl` 与周次换算，依赖 `domain`，同样不引用 Android API。
+- `app/`：只保留 UI、导航与 Android 资源，通过 `AndroidTextAssetReader` 实现 `TextAssetReader`，再构造 `RoomRepositoryImpl`。
+- 替换数据源时新增一个 `RoomDataSource` 实现并传给 `RoomRepositoryImpl` 即可，UseCase 和 UI 不用改。
+
 ## 九、团队分工（P0）
 
 | 成员 | 角色 | 主责功能 | 主要交付物 |
@@ -384,11 +429,13 @@ RoomDetail(
 ### 关键接口约定
 
 ```
-RoomRepository.getRooms()
-RoomRepository.getSessionsByRoom(roomId, date)
 RoomRepository.getBuildings()
+RoomRepository.getClassrooms()
+RoomRepository.getSessions(classroomId, dayOfWeek)
+RoomRepository.getSessionsForDay(dayOfWeek)
+RoomRepository.getLastUpdated()
 
-UseCase.getFreeRooms(startTime, endTime, filters) -> List<RoomCard>
+GetFreeRoomsUseCase(range: TimeRange, filters: RoomFilters) -> List<RoomCard>
 ```
 
 - **F8**：A 产出推荐理由（字符串/结构化），B 只负责展示，避免重复实现。
@@ -429,7 +476,10 @@ UseCase.getFreeRooms(startTime, endTime, filters) -> List<RoomCard>
 
 当前迭代范围只包含 P0（F1—F8），P1 / P2 暂不开发，待 P0 验收通过后再评估。
 
-项目处于初始化阶段，代码尚未提交；仓库当前仅包含项目说明与工程配置。
+- A（F6、F8、F1 算法）：已在 `feat/a-data-layer` 分支完成 `:domain` / `:data` 模块、assets Mock 数据、Repository、`freeRooms()`、排序权重、推荐理由与单元测试；待 B 接首页、D 接缓存。
+- C（F3、F4）：已在 `feat/c-heatmap-detail` 分支完成可运行示例（Mock 数据），并补充骨架屏、下拉刷新、比例时间轴与自适应网格；待与 A 的数据层、D 的收藏/缓存联调。
+- B（F1、F2）、D（F5、F7）负责的模块尚未实现。
+- 分支关系：`feat/a-data-layer` 基于 `feat/c-heatmap-detail`；`main` 当前只有项目文档，功能分支待联调后合并。
 
 ---
 
