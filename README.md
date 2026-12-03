@@ -478,7 +478,8 @@ GetFreeRoomsUseCase(range: TimeRange, filters: RoomFilters) -> List<RoomCard>
 
 - A（F6、F8、F1 算法）：已在 `feat/a-data-layer` 分支完成 `:domain` / `:data` 模块、assets Mock 数据、Repository、`freeRooms()`、排序权重、推荐理由与单元测试；待 B 接首页、D 接缓存。
 - C（F3、F4）：已在 `feat/c-heatmap-detail` 分支完成可运行示例（Mock 数据），并补充骨架屏、下拉刷新、比例时间轴与自适应网格；待与 A 的数据层、D 的收藏/缓存联调。
-- B（F1、F2）、D（F5、F7）负责的模块尚未实现。
+- B（F1、F2、F8 展示、F7 骨架屏 UI）：已在 `feat/F1-home-list` 分支完成首页列表、三档时间筛选、推荐理由展示、骨架 / 空 / 错误态、下拉刷新与 60 秒轮询，并加做筛选记忆与浅深双主题玻璃版式；详情见 [B-progress.md](docs/B-progress.md)。待 D 接收藏与缓存、A 的远程仓库权限。
+- D（F5、F7）：收藏持久化与离线缓存尚未实现。
 - 分支关系：`feat/a-data-layer` 基于 `feat/c-heatmap-detail`；`main` 当前只有项目文档，功能分支待联调后合并。
 
 ---

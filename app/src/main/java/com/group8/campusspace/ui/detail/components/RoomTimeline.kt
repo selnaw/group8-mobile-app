@@ -3,7 +3,6 @@ package com.group8.campusspace.ui.detail.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -12,13 +11,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
 import com.group8.campusspace.domain.model.CourseSession
 import com.group8.campusspace.domain.time.ClassSlots
-import com.group8.campusspace.ui.theme.freeContainerColor
+import com.group8.campusspace.ui.style.rememberGlassStyle
 import java.time.LocalTime
 import java.time.temporal.ChronoUnit
 
 /**
  * 按真实时间比例绘制 08:00—22:30 的占用时间轴。
- * 浅绿为空闲，灰蓝为有课，主色竖线为当前时间。
+ * 灰块 = 有课，蓝紫渐变竖线 + 圆点 = 此刻，剩余部分就是空着的。
  */
 @Composable
 fun RoomTimeline(
@@ -27,9 +26,7 @@ fun RoomTimeline(
     now: LocalTime,
     modifier: Modifier = Modifier
 ) {
-    val freeColor = freeContainerColor()
-    val busyColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
-    val pointerColor = MaterialTheme.colorScheme.primary
+    val style = rememberGlassStyle()
     val totalMinutes = ChronoUnit.MINUTES
         .between(ClassSlots.dayStart, ClassSlots.dayEnd)
         .toFloat()
@@ -37,10 +34,18 @@ fun RoomTimeline(
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .height(40.dp)
+            .height(24.dp)
     ) {
-        val trackRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
-        drawRoundRect(color = freeColor, cornerRadius = trackRadius)
+        val trackHeight = 10.dp.toPx()
+        val trackTop = (size.height - trackHeight) / 2f
+        val trackRadius = CornerRadius(trackHeight / 2, trackHeight / 2)
+
+        drawRoundRect(
+            color = style.track,
+            topLeft = Offset(0f, trackTop),
+            size = Size(size.width, trackHeight),
+            cornerRadius = trackRadius
+        )
 
         sessions
             .filter { it.dayOfWeek == dayOfWeek }
@@ -51,9 +56,9 @@ fun RoomTimeline(
                 val right = size.width * (end / totalMinutes)
                 if (right > left) {
                     drawRoundRect(
-                        color = busyColor,
-                        topLeft = Offset(left, 0f),
-                        size = Size(right - left, size.height),
+                        color = style.busy,
+                        topLeft = Offset(left, trackTop),
+                        size = Size(right - left, trackHeight),
                         cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
                     )
                 }
@@ -63,10 +68,15 @@ fun RoomTimeline(
         if (nowMinutes in 0f..totalMinutes) {
             val x = size.width * (nowMinutes / totalMinutes)
             drawLine(
-                color = pointerColor,
+                color = style.nowMarker,
                 start = Offset(x, 0f),
                 end = Offset(x, size.height),
                 strokeWidth = 2.dp.toPx()
+            )
+            drawCircle(
+                color = style.nowMarker,
+                radius = 3.dp.toPx(),
+                center = Offset(x, 3.dp.toPx())
             )
         }
     }

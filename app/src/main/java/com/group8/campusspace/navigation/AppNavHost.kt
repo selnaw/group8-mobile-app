@@ -10,8 +10,10 @@ import androidx.navigation.navArgument
 import com.group8.campusspace.domain.repository.RoomRepository
 import com.group8.campusspace.ui.detail.RoomDetailScreen
 import com.group8.campusspace.ui.heatmap.HeatmapScreen
+import com.group8.campusspace.ui.home.HomeScreen
 
 object Routes {
+    const val HOME = "home"
     const val HEATMAP = "heatmap"
     const val ROOM_DETAIL = "room/{roomId}"
 
@@ -27,8 +29,20 @@ fun AppNavHost(
 ) {
     NavHost(
         navController = navController,
-        startDestination = Routes.HEATMAP
+        startDestination = Routes.HOME
     ) {
+        composable(Routes.HOME) {
+            HomeScreen(
+                repository = repository,
+                onRoomClick = { roomId ->
+                    navController.navigate(Routes.roomDetail(roomId))
+                },
+                onOpenHeatmap = {
+                    navController.navigate(Routes.HEATMAP)
+                }
+            )
+        }
+
         composable(Routes.HEATMAP) {
             HeatmapScreen(
                 repository = repository,
@@ -37,6 +51,7 @@ fun AppNavHost(
                 }
             )
         }
+
         composable(
             route = Routes.ROOM_DETAIL,
             arguments = listOf(navArgument(ARG_ROOM_ID) { type = NavType.StringType })
