@@ -10,6 +10,16 @@ pluginManagement {
         mavenCentral()
         gradlePluginPortal()
     }
+    resolutionStrategy {
+        eachPlugin {
+            // 直接指向 AGP 模块，离线构建时无需再下载插件 marker
+            if (requested.id.id == "com.android.application" ||
+                requested.id.id == "com.android.library"
+            ) {
+                useModule("com.android.tools.build:gradle:${requested.version}")
+            }
+        }
+    }
 }
 
 plugins {
@@ -25,4 +35,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "CampusSpace"
-include(":app")
+include(":app", ":domain", ":data")

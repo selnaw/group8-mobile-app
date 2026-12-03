@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.group8.campusspace.R
-import com.group8.campusspace.data.repository.RoomRepository
+import com.group8.campusspace.domain.repository.RoomRepository
 import com.group8.campusspace.ui.common.formatHm
 import com.group8.campusspace.ui.components.BuildingListSkeleton
 import com.group8.campusspace.ui.components.EmptyState

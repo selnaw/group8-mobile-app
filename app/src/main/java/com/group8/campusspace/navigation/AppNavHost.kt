@@ -7,7 +7,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.group8.campusspace.data.repository.RoomRepository
+import com.group8.campusspace.domain.repository.RoomRepository
 import com.group8.campusspace.ui.detail.RoomDetailScreen
 import com.group8.campusspace.ui.heatmap.HeatmapScreen
 

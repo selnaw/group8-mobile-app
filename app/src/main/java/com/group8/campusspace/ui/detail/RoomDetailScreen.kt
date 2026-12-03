@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.group8.campusspace.R
-import com.group8.campusspace.data.repository.RoomRepository
+import com.group8.campusspace.domain.repository.RoomRepository
 import com.group8.campusspace.domain.model.OccupancyLevel
 import com.group8.campusspace.domain.model.RoomDetail
 import com.group8.campusspace.domain.time.ClassSlots

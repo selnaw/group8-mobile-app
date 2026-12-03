@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.group8.campusspace.data.repository.RoomRepository
+import com.group8.campusspace.domain.repository.RoomRepository
 import com.group8.campusspace.domain.model.RoomDetail
 import com.group8.campusspace.domain.time.ClassSlots
 import com.group8.campusspace.domain.usecase.GetRoomDetailUseCase
