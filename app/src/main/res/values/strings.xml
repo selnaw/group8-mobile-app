@@ -66,6 +66,7 @@
     <string name="home_empty_hint">换个时间段，或者放宽筛选条件试试</string>
     <string name="home_closed_message">自习区现在已闭馆</string>
     <string name="home_closed_hint">开放时间 08:00 – 22:30，明早再来看看</string>
+    <string name="home_subtitle_closed">自习区已闭馆 · 08:00 开门</string>
     <string name="home_no_favorite_message">还没有收藏的教室</string>
     <string name="home_no_favorite_hint">在详情页点右上角的心形即可收藏</string>
     <string name="home_see_one_hour">查看 1 小时后</string>

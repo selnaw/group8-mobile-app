@@ -81,6 +81,7 @@ fun HomeScreen(
             ) {
                 HomeHeader(
                     isLoading = state.isLoading,
+                    isClosed = state.isClosed,
                     roomCount = state.rooms.size,
                     rangeText = state.rangeLabel,
                     selectedFilter = state.filter,
@@ -200,6 +201,7 @@ fun HomeScreen(
 @Composable
 private fun HomeHeader(
     isLoading: Boolean,
+    isClosed: Boolean,
     roomCount: Int,
     rangeText: String?,
     selectedFilter: TimeFilter,
@@ -225,6 +227,7 @@ private fun HomeHeader(
                 Text(
                     text = when {
                         isLoading -> stringResource(R.string.home_subtitle_loading)
+                        isClosed -> stringResource(R.string.home_subtitle_closed)
                         selectedFilter == TimeFilter.ONE_HOUR -> stringResource(
                             R.string.home_result_one_hour_format,
                             rangeText ?: "--",
