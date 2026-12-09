@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,10 +18,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronRight
@@ -28,7 +29,9 @@ import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -99,10 +102,19 @@ fun CanteenScreen(
     val categories = remember(allStores) {
         listOf("全部") + allStores.map { it.category }.distinct()
     }
+    // 数据刷新后分类可能变少，选中下标越界会让列表凭空变空，这里兜回「全部」
+    val categoryIndex = selectedCategory.coerceIn(0, categories.lastIndex)
+    LaunchedEffect(categories.size) {
+        if (selectedCategory != categoryIndex) selectedCategory = 0
+    }
+    val isLoading = snapshot == null
     val quietestId = allStores.minByOrNull { it.queueCount }?.id
     val visibleStores = allStores
-        .filter { selectedCategory == 0 || it.category == categories.getOrNull(selectedCategory) }
-        .let { if (sortByQueue) it.sortedBy { store -> store.queueCount } else it }
+        .filter { categoryIndex == 0 || it.category == categories.getOrNull(categoryIndex) }
+        .let {
+            // 排队人数相同时按等待时长排，避免每次刷新顺序跳动
+            if (sortByQueue) it.sortedWith(compareBy({ s -> s.queueCount }, { s -> s.waitMinutes })) else it
+        }
 
     Column(
         modifier = Modifier
@@ -117,61 +129,128 @@ fun CanteenScreen(
             onBack = onBack,
             onOpenMy = onOpenMy
         )
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
+                .fillMaxWidth(),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            MyStatusCard(
-                snapshot = snapshot,
-                loggedIn = user != null,
-                onClick = onOpenMy
-            )
-            Spacer(Modifier.height(16.dp))
-            SegmentTabs(
-                options = listOf("堂食", "外带"),
-                selectedIndex = selectedTab,
-                onSelect = { selectedTab = it }
-            )
-            Spacer(Modifier.height(16.dp))
+            item(key = "my-status") {
+                MyStatusCard(
+                    snapshot = snapshot,
+                    loggedIn = user != null,
+                    onClick = onOpenMy
+                )
+            }
+            item(key = "tabs") {
+                SegmentTabs(
+                    options = listOf("堂食", "外带"),
+                    selectedIndex = selectedTab,
+                    onSelect = { selectedTab = it }
+                )
+            }
+
             if (selectedTab == 0) {
-                FilterChipRow(
-                    options = categories,
-                    selectedIndex = selectedCategory.coerceIn(0, categories.lastIndex),
-                    onSelect = { selectedCategory = it }
-                )
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "共 ${visibleStores.size} 家档口",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.weight(1f))
-                    SortToggle(
-                        enabled = sortByQueue,
-                        onToggle = { sortByQueue = !sortByQueue }
-                    )
+                item(key = "filters") {
+                    Column {
+                        FilterChipRow(
+                            options = categories,
+                            selectedIndex = categoryIndex,
+                            onSelect = { selectedCategory = it }
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = if (isLoading) "正在读取档口状态…" else "共 ${visibleStores.size} 家档口",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.weight(1f))
+                            SortToggle(
+                                enabled = sortByQueue,
+                                onToggle = { sortByQueue = !sortByQueue }
+                            )
+                        }
+                    }
                 }
-                Spacer(Modifier.height(12.dp))
-                DineInList(
-                    stores = visibleStores,
-                    quietestId = quietestId,
-                    onStoreClick = onStoreClick
-                )
+
+                when {
+                    isLoading -> item(key = "skeleton") { StoreSkeletonList() }
+                    visibleStores.isEmpty() -> item(key = "empty") {
+                        CanteenEmptyState(
+                            category = categories.getOrNull(categoryIndex).takeIf { categoryIndex != 0 },
+                            onAction = { selectedCategory = 0 },
+                            actionLabel = "看全部档口"
+                        )
+                    }
+                    else -> items(visibleStores, key = { it.id }, contentType = { "dine-in" }) { store ->
+                        DineInCard(
+                            store = store,
+                            isQuietest = store.id == quietestId,
+                            onClick = { onStoreClick(store.id) }
+                        )
+                    }
+                }
             } else {
                 val order = snapshot?.myOrder
                 if (order != null) {
-                    MyTakeoutOrderCard(order = order)
-                    Spacer(Modifier.height(14.dp))
+                    item(key = "my-order") { MyTakeoutOrderCard(order = order) }
                 }
-                TakeoutList(stores = snapshot?.takeoutStores.orEmpty())
+                val takeoutStores = snapshot?.takeoutStores.orEmpty()
+                when {
+                    isLoading -> item(key = "takeout-skeleton") { StoreSkeletonList() }
+                    takeoutStores.isEmpty() -> item(key = "takeout-empty") {
+                        CanteenEmptyState(
+                            category = null,
+                            onAction = { selectedTab = 0 },
+                            actionLabel = "回堂食看看"
+                        )
+                    }
+                    else -> items(takeoutStores, key = { it.id }, contentType = { "takeout" }) { store ->
+                        TakeoutCard(store = store)
+                    }
+                }
             }
-            Spacer(Modifier.height(8.dp))
-            UpdatedHint(
-                text = "数据每分钟自动刷新 · 更新于 ${snapshot?.updatedAtLabel ?: "加载中…"}"
+
+            item(key = "updated") {
+                UpdatedHint(
+                    text = "数据每分钟自动刷新 · 更新于 ${snapshot?.updatedAtLabel ?: "加载中…"}"
+                )
+            }
+        }
+    }
+}
+
+/** 列表为空时的兜底：区分「还没加载」和「筛完真的没有」。 */
+@Composable
+private fun CanteenEmptyState(
+    category: String?,
+    onAction: () -> Unit,
+    actionLabel: String
+) {
+    AppCard {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = if (category != null) "「$category」这会儿没有开着的档口" else "现在没有可点的档口",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface
             )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "数据每分钟刷新，换个分类或者过几分钟再来看看",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(6.dp))
+            TextButton(onClick = onAction) {
+                Text(text = actionLabel)
+            }
         }
     }
 }
@@ -243,27 +322,6 @@ private fun SortToggle(enabled: Boolean, onToggle: () -> Unit) {
             color = if (enabled) MaterialTheme.colorScheme.primary
             else MaterialTheme.colorScheme.onSurfaceVariant
         )
-    }
-}
-
-@Composable
-private fun DineInList(
-    stores: List<CanteenStore>,
-    quietestId: String?,
-    onStoreClick: (String) -> Unit
-) {
-    if (stores.isEmpty()) {
-        StoreSkeletonList()
-        return
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        stores.forEach { store ->
-            DineInCard(
-                store = store,
-                isQuietest = store.id == quietestId,
-                onClick = { onStoreClick(store.id) }
-            )
-        }
     }
 }
 
@@ -525,17 +583,6 @@ private fun StepNode(
             else MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
         )
-    }
-}
-
-@Composable
-private fun TakeoutList(stores: List<TakeoutStore>) {
-    if (stores.isEmpty()) {
-        StoreSkeletonList()
-        return
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        stores.forEach { store -> TakeoutCard(store) }
     }
 }
 
