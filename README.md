@@ -1,79 +1,70 @@
-# 校园自习空间决策助手
+# 校园食堂与洗衣房实时助手
 
 > 移动应用开发课程项目 · 第 8 组
 
-以「时间轴 + 热力图」为核心，帮学生在 10 秒内回答三个问题：
+以「实时排队 + 设备状态」为核心，帮学生在 10 秒内回答三个问题：
 
-- 现在哪里有自习座位？
-- 接下来两小时哪里连续有空？
-- 离我最近的空教室在哪、怎么去？
+- 现在哪个食堂档口人最少？
+- 我的外带订单做到哪一步、还有多久能取？
+- 洗衣房哪台洗衣机、烘干机现在空闲？
 
 ---
 
 ## 一、项目简介
 
-校园里查空教室的现有流程是：打开教务系统 → 查课表 → 逐个教学楼翻 → 自己推算 → 去现场碰运气，通常需要 6—8 步、3—5 分钟，而且经常到了才发现没座。
+校园里吃饭和洗衣的现有流程是：走到食堂才看到排队长龙，点完外带只能反复去窗口问进度；洗衣房是否空闲全靠在群里问或亲自跑一趟。信息不透明，决策成本高。
 
-本项目把这条链路压缩为：
+本项目把这些信息集中到一个 App：
 
-**打开 App → 默认展示「现在有空」→ 一键切换「未来两小时」→ 点开教室详情**
+**打开 App → 首页看实时播报 → 进入食堂或洗衣房 → 直接做出选择**
 
-目标是将查找步骤降到 1—2 步、决策时间降到 10 秒以内。项目重点不在「堆功能」，而在把 **查询 — 决策 — 行动** 这条主链路做到极致顺滑。
+- 食堂：堂食按排队人数排序，外带给出取餐码、制作进度与倒计时。
+- 洗衣房：洗衣机 / 烘干机分楼层展示，空闲设备优先，环形进度显示剩余时间。
+- 所有页面共享同一份实时快照，每分钟自动更新。
 
 ---
 
 ## 二、背景与痛点
 
-- **应用碎片化**：签到、接水、洗衣、教务各自一个 App，互不相通。
-- **体验割裂**：广告弹窗多、信息滞后，查到的空教室经常已经有人。
-- **决策成本高**：课表是原始数据，学生需要自己推算「哪间教室、能坐多久」。
-- **现场碰运气**：缺少「当前是否可用 / 还能坐多久」的直接结论。
+- **排队不可见**：食堂档口人多不多，只能到现场才知道。
+- **外带进度不透明**：下单后不知道还要等多久，容易错过取餐。
+- **洗衣设备状态未知**：哪台空闲、哪台快洗好，没有统一入口。
+- **应用碎片化**：点餐、洗衣、校园卡各自一个 App，信息互不相通。
+- **决策成本高**：学生需要自己比较多个档口与设备，缺少直接结论。
 
 ---
 
-## 三、功能规划
+## 三、功能清单
 
-### P0：MVP 必须完成（当前迭代范围，v0.1）
+### P0：当前版本已实现
 
 | 编号 | 功能模块 | 具体功能 | 验收标准 |
 | --- | --- | --- | --- |
-| F1 | 首页空教室列表 | 默认展示「现在有空」的教室，按距离 + 容量排序 | 打开 App 3 秒内看到列表；卡片含教学楼、教室号、空闲时段、容量、设备标签、距离 |
-| F2 | 时间筛选 | 支持「现在有空 / 1 小时内 / 2 小时内连续有空」 | 切换后列表实时更新；无结果有明确空状态 |
-| ~~F3~~ | ~~教学楼热力图~~ | ~~按教学楼聚合空闲率，红黄绿展示~~ | ~~点教学楼可进入楼层/房间视图；颜色与空闲率对应~~ |
-| ~~F4~~ | ~~教室详情页~~ | ~~今日占用时间轴、容量、设备、下一节有课时间、收藏按钮~~ | ~~能清楚看到「现在能不能坐、能坐多久」~~ |
-| F5 | 教室收藏 | 收藏常用教室，首页可筛选「只看收藏」 | 收藏状态本地持久化，重启不丢 |
-| F6 | 模拟数据与数据层 | 本地 JSON/SQLite 模拟课程占用，Repository 接口可替换 | 断网可看当天缓存；可说明「替换数据源即可接真实教务」 |
-| F7 | 离线缓存与骨架屏 | 首次加载后缓存当天数据；冷启动骨架屏 | 断网打开不白屏；有缓存时秒开 |
-| F8 | 推荐解释 | 每张卡片给一句推荐理由 | 如「离你 120 米，接下来 2 小时无课」 |
+| F1 | 首页实时总览 | 实时播报卡（平均排队、空闲设备、最空档口）、我的进度卡、取餐/洗衣提醒卡、食堂与洗衣房入口 | 打开 App 即可看到当前最空档口与空闲设备数；登录后出现提醒卡 |
+| F2 | 登录与我的 | 学号 + 姓名登录、演示账号一键填入、退出登录 | 账号匹配后进入个人页；错误时给出明确提示 |
+| F3 | 食堂堂食 | 按分类筛选档口、切换「排队最少优先」、当前最空徽章、拥挤状态标签与拥挤色条 | 筛选与排序实时生效；卡片展示排队人数、预计等待与拥挤程度 |
+| F4 | 食堂外带 | 取餐码 A108、已下单 / 制作中 / 可取餐三段进度、剩余分钟倒计时、各档口制作与完成数量 | 外带页可直接看到我的订单进度与全部外带档口状态 |
+| F5 | 档口详情 | 实时排队与预计等待、今日菜单、整点排队趋势图、推荐人少时段 | 趋势图中推荐低峰高亮；给出 2 个低峰时段与平均排队人数 |
+| F6 | 洗衣房 | 洗衣机 / 烘干机切换、全部楼层 / 1F / 2F 筛选、空闲与使用中统计、环形剩余进度、我的设备标记 | 设备按「我的 → 空闲 → 使用中」排列；切换楼层与设备类型实时更新 |
+| F7 | 实时数据 | 内存 Mock 数据源 + 共享 StateFlow，每分钟推送一次新快照 | 各页面看到同一份数据；页面底部显示最近更新时间 |
+| F8 | 视觉与状态 | 浅色 / 深色主题、卡片式布局、骨架屏、拥挤与设备状态色 | 跟随系统深浅色；加载时有骨架占位；状态不只靠颜色表达 |
 
-> 删除线表示 C 已在 `feat/c-heatmap-detail` 分支完成可运行示例（Mock 数据），真实数据与收藏/缓存仍待联调；进度见 [C-progress.md](docs/C-progress.md)。
-
-### P1：建议完成（体验加分）
+### P1：后续可扩展
 
 | 编号 | 功能 | 说明 |
 | --- | --- | --- |
-| F9 | 筛选记忆 | 记住上次选择的教学楼、设备偏好（插座/空调） |
-| F10 | 设备筛选 | 按插座、空调、投影等标签过滤 |
-| F11 | 当前位置选择 | 定位失败时可手动选择「我在哪栋楼」，用于距离估算 |
-| F12 | 空状态引导 | 无结果时提示「扩大范围 / 看 1 小时后 / 去收藏」 |
-| F13 | 暗色模式与无障碍 | 大字、对比度、语义标签，体现体验设计完整度 |
-| F14 | 桌面小组件 | 显示最近的 3 间空教室 |
+| F9 | 真实后端接入 | 用远程数据源替换 `MockCampusDataSource`，保持 `CampusRepository` 接口不变 |
+| F10 | 消息通知 | 取餐完成、洗衣结束时推送系统通知 |
+| F11 | 收藏与常用档口 | 记住常去档口与常用洗衣楼层 |
+| F12 | 扫码取餐 | 取餐码升级为二维码 / 条形码 |
+| F13 | 历史记录 | 展示近期订单与洗衣记录 |
 
-### P2：可选扩展（不纳入 MVP 验收）
-
-| 编号 | 功能 | 说明 |
-| --- | --- | --- |
-| F15 | 食堂拥挤度卡片 | 用历史时段模拟数据做「错峰推荐」，作为首页独立卡片 |
-| F16 | 步行路线提示 | 先做文字距离 / 楼层指引，不接真实地图导航 |
-| F17 | 众包反馈 | 「这间教室实际有人/没人」轻量上报，仅作演示 |
-
-### 明确不做（控制范围）
+### 明确不做
 
 - 不做社交、聊天、论坛
-- 不做真实校园地图导航
-- 不强制接入学校教务接口
-- 不做账号体系（MVP 使用本地偏好即可）
-- 不做食堂拥挤度众包冷启动
+- 不做真实支付与下单闭环
+- 不接入真实校园卡、门禁或洗衣设备硬件
+- 不做账号注册体系（当前使用内置演示账号）
 
 ---
 
@@ -81,51 +72,113 @@
 
 | 页面 | 主要内容 |
 | --- | --- |
-| 首页 | 空教室列表、时间筛选、教学楼热力图入口、收藏筛选 |
-| 筛选页 / 底部弹层 | 时间范围、教学楼、设备、只看收藏 |
-| 热力图 / 楼层页 | 教学楼聚合视图 → 楼层房间网格 |
-| 教室详情页 | 占用时间轴、设备、容量、下一节有课时间、收藏、推荐理由 |
-| 收藏页 | 收藏教室列表 |
-| 设置 / 数据页 | 当前位置选择、数据刷新、缓存管理、暗色模式 |
-| 扩展卡片 | 食堂拥挤度（首页独立模块，P2） |
+| 首页 | 实时播报、我的进度、提醒卡、食堂与洗衣房入口 |
+| 食堂 | 堂食 / 外带切换；堂食分类筛选、排队排序、档口卡片；外带订单进度与外带档口列表 |
+| 档口详情 | 实时排队、预计等待、今日菜单、整点排队趋势、推荐人少时段 |
+| 洗衣房 | 洗衣机 / 烘干机切换、楼层筛选、空闲统计、设备卡片与剩余进度 |
+| 我的 | 登录表单或个人信息、订单 / 生活两个标签页 |
+
+导航关系：
+
+```
+首页 ──> 食堂 ──> 档口详情
+  │        └──> 我的
+  ├──> 洗衣房 ──> 我的
+  └──> 我的
+```
 
 ---
 
 ## 五、核心业务规则
 
-- **现在有空**：当前时间片未被课程占用。
-- **未来两小时连续有空**：目标区间内所有时间片均未被占用。
-- **排序权重**：距离 + 容量匹配 + 设备匹配 + 空闲时长。
-- **数据层分层**：`UI → ViewModel → UseCase → Repository → LocalDataSource / RemoteDataSource`。
-- **数据可替换**：MVP 使用 `MockRepository`，预留 `RemoteRepository`，后续替换数据源即可接入真实教务系统。
-
-```
-freeRooms(start, end):
-  result = []
-  for room in rooms:
-    occupied = sessions where room.id == session.roomId
-               and session.day == today
-               and overlaps(session.start, session.end, start, end)
-    if occupied is empty:
-      result.add(room)
-  return sortBy(distance, capacity, equipment, freeDuration)
-```
+- **拥挤程度**：按前方排队人数判断，`≤4 人` 为空闲，`5—12 人` 为一般，`>12 人` 为拥挤。
+- **预计等待**：`round(排队人数 × 1.5)` 分钟，最少 1 分钟。
+- **当前最空**：全部档口中排队人数最少的档口，列表与首页同步标记。
+- **排队最少优先**：开启后按 `queueCount` 升序展示，否则保持原始档口顺序。
+- **低峰推荐**：对 10:00—19:00 的整点排队趋势做 2 小时滑动窗口，按平均排队人数升序取前 2 个时段。
+- **外带进度**：下单后显示取餐码与剩余分钟，倒计时结束进入「可取餐」。
+- **洗衣排序**：我的设备置顶，其次空闲设备，最后使用中设备；同组内按设备编号排序。
+- **数据刷新**：`CampusRepositoryImpl` 使用共享 `StateFlow` 每分钟生成一帧新快照，所有页面观察同一份数据，避免各页数据不一致。
 
 ---
 
-## 六、数据模型（规划）
+## 六、数据模型
 
-```
-Building(id, name, location)
+domain 层模型位于 `domain/model/CampusModels.kt`，不依赖 Android：
 
-Classroom(id, buildingId, floor, roomNo, capacity, equipment[])
+```kotlin
+data class User(val studentId: String, val name: String)
 
-CourseSession(id, classroomId, courseName, dayOfWeek, startSlot, endSlot, weeks)
+enum class BusyLevel { IDLE, NORMAL, BUSY }
 
-RoomCard(
-  roomId, buildingName, roomNo, floor, capacity,
-  equipment[], distance, freeUntil, nextCourseTime,
-  recommendReason, isFavorite
+data class CanteenStore(
+    val id: String,
+    val name: String,
+    val location: String,
+    val cuisine: String,
+    val category: String,
+    val queueCount: Int,
+    val waitMinutes: Int
+)
+
+data class HourlyLoad(val hour: Int, val queueCount: Int)
+data class QuietSlot(val startHour: Int, val endHour: Int, val averageQueue: Int)
+data class StoreDetail(
+    val store: CanteenStore,
+    val hourlyTrend: List<HourlyLoad>,
+    val quietSlots: List<QuietSlot>
+)
+
+data class TakeoutStore(
+    val id: String,
+    val name: String,
+    val waitMinutes: Int,
+    val preparingCount: Int,
+    val completedCount: Int
+)
+
+enum class MachineType { WASHER, DRYER }
+enum class MachineStatus { IDLE, RUNNING }
+
+data class LaundryMachine(
+    val id: String,
+    val type: MachineType,
+    val status: MachineStatus,
+    val remainingMinutes: Int,
+    val totalMinutes: Int,
+    val floor: Int,
+    val isMine: Boolean
+)
+
+enum class OrderStage { PREPARING, READY, FINISHED }
+
+data class MyOrder(
+    val orderNo: String,
+    val storeName: String,
+    val itemSummary: String,
+    val stage: OrderStage,
+    val remainingMinutes: Int,
+    val totalMinutes: Int,
+    val takeout: Boolean
+)
+
+data class MyLaundry(
+    val machineId: String,
+    val type: MachineType,
+    val remainingMinutes: Int,
+    val totalMinutes: Int,
+    val finished: Boolean,
+    val startedAtLabel: String
+)
+
+data class CampusSnapshot(
+    val canteenStores: List<CanteenStore>,
+    val takeoutStores: List<TakeoutStore>,
+    val washers: List<LaundryMachine>,
+    val dryers: List<LaundryMachine>,
+    val myOrder: MyOrder?,
+    val myLaundry: MyLaundry?,
+    val updatedAtLabel: String
 )
 ```
 
@@ -134,356 +187,172 @@ RoomCard(
 ## 七、技术架构
 
 ```
-UI → ViewModel → UseCase → Repository → LocalDataSource / RemoteDataSource
+UI（Compose Screen）→ ViewModel → CampusRepository → MockCampusDataSource / SessionStore
 ```
 
-- **Repository 接口先行**：A 成员先产出接口与 Mock 数据，其余成员并行开发，避免互相等待。
-- **离线优先**：本地缓存当天数据，断网可查看。
-- **可替换数据源**：`MockDataSource` 与 `RemoteDataSource` 共用同一接口。
+- **接口先行**：UI 只依赖 `CampusRepository` 接口，替换数据源时页面无需修改。
+- **单一数据源**：`CampusRepositoryImpl` 在 `Dispatchers.Default` 上共享一个 `StateFlow<CampusSnapshot>`。
+- **模块解耦**：`domain` 不依赖 Android，`data` 依赖 `domain`，`app` 依赖两者。
 
-### 技术栈
+### 7.1 工程模块
 
-项目采用 **Android 原生 + Kotlin**，具体选型如下：
+| 模块 | 职责 |
+| --- | --- |
+| `:app` | Compose UI、导航、主题、`MainActivity` |
+| `:domain` | 数据模型、仓库接口、低峰推荐算法 |
+| `:data` | 模拟数据源、仓库实现、演示账号会话 |
+
+依赖方向固定为 `app → data → domain`，`domain` 不引用任何 Android API。
+
+### 7.2 技术栈
 
 | 类别 | 选型 | 说明 |
 | --- | --- | --- |
-| 语言 / 平台 | Kotlin + Android | minSdk 26，compileSdk / targetSdk 37（按开发机 SDK 环境） |
+| 语言 / 平台 | Kotlin + Android | minSdk 26，compileSdk / targetSdk 37 |
 | UI | Jetpack Compose + Material 3 | 单 Activity + Navigation Compose |
-| 架构 | MVVM + Repository | ViewModel 暴露 `StateFlow<UiState>` |
-| 本地存储 | Room + DataStore | Room 存教室/课程数据，DataStore 存收藏与筛选偏好 |
-| 异步 | Kotlin Coroutines + Flow | 禁止在 UI 层直接开线程 |
-| 序列化 | kotlinx.serialization | Mock JSON 与预留远程接口共用 |
-| 图表 | Compose Canvas 自绘 | 热力图、教室时间轴，不引入第三方图表库 |
-| 测试 | JUnit4 + kotlinx-coroutines-test | 重点覆盖空闲判断与排序算法 |
-| 构建 | Gradle Kotlin DSL + Version Catalog | 依赖版本统一在 `libs.versions.toml` |
-| 包名 | `com.group8.campusspace` | 全组统一，不再变更 |
+| 架构 | MVVM + Repository | ViewModel 暴露 `StateFlow`，Screen 与 ViewModel 同文件 |
+| 异步 | Kotlin Coroutines + Flow | 共享 `StateFlow`，页面通过 `stateIn` 订阅 |
+| 数据 | 内存 Mock 数据源 | 无网络请求、无本地数据库，断网可用 |
+| 构建 | Gradle Kotlin DSL + Version Catalog | AGP 9.3.3、Kotlin 2.2.10、Gradle 9.5 |
+| 包名 | `com.group8.campusspace` | 全组统一 |
 
 ---
 
-## 八、团队统一约定
+## 八、开发约定
 
-> 目的：四个人并行开发时，接口、命名、数据格式与提交记录保持一致。以下条目默认生效，变更需全员同意并同步更新本节。
-
-### 8.1 统一事项速查
-
-| 统一项 | 结论 |
-| --- | --- |
-| 平台 / 语言 | Android / Kotlin |
-| UI 框架 | Jetpack Compose + Material 3 |
-| 最低版本 | minSdk 26 |
-| 包名 / Application ID | `com.group8.campusspace` |
-| 架构 | MVVM + Repository（UI → ViewModel → UseCase → Repository） |
-| 分支模型 | `main` + `feat/*` / `fix/*` |
-| 提交规范 | Conventional Commits |
-| 时间类型 | domain 层用 `LocalTime / LocalDate`，JSON 用 ISO-8601 |
-| 数据源 | `assets/mock` + `MockAssetDataSource`，通过 `RoomDataSource` 预留远程实现 |
-| 软件风格 | 轻量工具型 + 数据可视化，清爽克制、无广告 |
-| 品牌色 | 主色蓝 `#2563EB`，禁用 Dynamic Color |
-| 工程模块 | `:app`（UI）+ `:domain`（模型/算法/用例）+ `:data`（JSON/Repository） |
-
-### 8.2 工程结构与命名
-
-- 工程按模块拆分，依赖方向固定为 `app → data → domain`，`domain` 不依赖 Android：
-
-```
-group8-mobile-app
-├── app/       # UI、导航、主题、assets/mock、MainActivity
-├── domain/    # model、time、algorithm、repository 接口、usecase
-└── data/      # local DTO、MockAssetDataSource、RoomRepositoryImpl
-```
-
-- 包结构统一如下，新增目录需在组内说明：
-
-```
-com.group8.campusspace
-├── data/          # local（DTO/DataSource）、repository 实现
-├── domain/        # model、time、algorithm、repository 接口、usecase
-├── ui/            # home、heatmap、detail、favorites、settings、theme、components
-├── navigation/    # 路由与导航图
-└── MainActivity.kt
-```
-
-- 命名规则：
-  - 类 `PascalCase`；函数、变量 `camelCase`；常量 `UPPER_SNAKE_CASE`；资源文件 `snake_case`
-  - 页面统一 `XxxScreen` + `XxxViewModel` + `XxxUiState`
-  - Repository 接口 `XxxRepository`，实现 `XxxRepositoryImpl`；用例 `GetXxxUseCase`
-  - 导航路由 `XxxRoute`，UI 事件 `XxxEvent`
-- 一个文件只放一个 Screen；可复用组件放 `ui/components`。
-
-### 8.3 分支与提交
-
-- `main` 始终保持可编译、可运行；功能开发在 `feat/F1-home-list`、`fix/detail-time-axis` 等分支进行。
-- 禁止直接向 `main` 提交功能代码；合并前至少 1 人 Review，并先同步最新 `main`。
-- 提交信息使用 Conventional Commits，格式 `type(scope): 描述`：
-
-```
-feat(home): 首页空教室列表
-fix(data): 修正跨天课程覆盖判断
-refactor(detail): 拆分时间轴组件
-test(domain): 补充连续空闲判断用例
-docs: 更新接口说明
-```
-
-- `type` 取值：`feat` / `fix` / `refactor` / `style` / `test` / `docs` / `chore`。
-- 每个 P0 功能对应一个 Issue，任务拆分到 1 天以内；提交信息关联 Issue 编号，如 `feat(home): 首页列表 #12`。
-- push 前本地必须通过 `./gradlew assembleDebug` 和相关单元测试。
-
-### 8.4 代码风格
-
-- 遵循 Kotlin 官方编码规范，缩进 4 空格，单行不超过 120 字符。
-- ViewModel 不持有 `Context` / `View`；UI 只消费 `UiState`，不直接访问 Repository。
-- 空闲判断、排序、时间推算等业务逻辑必须放在 `domain` 层，禁止写在 Composable 中。
-- 注释只解释「为什么」；业务规则（如「2 小时连续有空」）必须写注释。
-- 不提交注释掉的旧代码；调试日志提交前删除或统一封装。
-
-### 8.5 接口与数据契约
-
-- `RoomCard` 字段与类型固定，任何改动必须通知 B/C/D 并更新本节：
-
-```
-RoomCard(
-  roomId: String,
-  buildingId: String,
-  buildingName: String,
-  roomNo: String,
-  floor: Int,
-  capacity: Int,
-  equipment: List<Equipment>,
-  distanceMeters: Int,
-  freeUntil: LocalTime,
-  nextCourseTime: LocalTime?,
-  recommendReason: String,
-  isFavorite: Boolean
-)
-```
-
-```
-BuildingOccupancy(
-  buildingId: String,
-  buildingName: String,
-  freeRate: Float,          // 0.0—1.0，当前空闲率
-  freeRoomCount: Int,
-  totalRoomCount: Int,
-  lastUpdated: Instant
-)
-```
-
-```
-RoomDetail(
-  room: RoomCard,
-  sessions: List<CourseSession>,   // 当天全部课程
-  freeUntil: LocalTime?,
-  nextCourseTime: LocalTime?
-)
-```
-
-- 时间统一：domain 层使用 `java.time.LocalTime / LocalDate`，JSON 与数据库使用 ISO-8601 字符串，禁止混用时间戳。
-- 节次映射由 A 统一定义（1—12 节及对应起止时间），全组引用同一份常量，不得各自定义。
-- 周次 `weeks` 统一在数据层解析，UI 层不直接处理原始字段。
-- 设备枚举固定为 `SOCKET, AIR_CONDITIONER, PROJECTOR, WINDOW, WHITEBOARD`，新增需组内确认。
-- 空值语义：无课、无下一节课统一用 `null`，禁止用 `-1`、`""` 代替。
-
-当前 Repository 与 UseCase 接口：
-
-```kotlin
-// domain/repository/RoomRepository.kt
-interface RoomRepository {
-    suspend fun getBuildings(): List<Building>
-    suspend fun getClassrooms(): List<Classroom>
-    suspend fun getSessions(classroomId: String, dayOfWeek: Int): List<CourseSession>
-    suspend fun getClassroom(roomId: String): Classroom?
-    suspend fun getSessionsForDay(dayOfWeek: Int): List<CourseSession>
-    suspend fun getLastUpdated(): Instant
-}
-
-// domain/usecase/GetFreeRoomsUseCase.kt
-suspend operator fun invoke(
-    range: TimeRange,
-    filters: RoomFilters = RoomFilters(),
-    now: LocalTime = LocalTime.now(),
-    dayOfWeek: Int = LocalDate.now().dayOfWeek.value
-): List<RoomCard>
-```
-
-- B 首页只依赖 `GetFreeRoomsUseCase` 和 `RoomCard`，不需要直接访问 Repository。
-- C 详情页调用 `getSessionsForDay()` 与 `getLastUpdated()`，推荐理由由 `RecommendReasonBuilder` 统一生成。
-- D 的缓存实现 `RoomDataSource` 后传给 `RoomRepositoryImpl(dataSource)`，不需要改 UseCase 与 UI。
-
-
-### 8.6 软件风格与视觉规范（已确定）
-
-**整体风格**：轻量工具型 + 数据可视化。关键词：清爽、克制、信息优先、无广告。
-
-禁止：拟物化、大面积渐变、装饰性插画、开屏广告、弹跳/循环动效。
-
-**色彩**（禁用 Dynamic Color，固定品牌色，避免与热力图语义色冲突）：
-
-| Token | Light | Dark | 用途 |
-| --- | --- | --- | --- |
-| Primary | #2563EB | #7AA2FF | 主按钮、选中态、链接 |
-| OnPrimary | #FFFFFF | #0B1220 | 主色上的文字 |
-| PrimaryContainer | #DBEAFE | #1E3A8A | 选中背景、标签底 |
-| Background | #F7F8FA | #0F1115 | 页面背景 |
-| Surface | #FFFFFF | #171A1F | 卡片、弹层 |
-| OnSurface | #111827 | #E8EAED | 主文字 |
-| OnSurfaceVariant | #5B6472 | #9AA3AF | 次要文字 |
-| Outline | #E3E7EC | #2A2F36 | 分割线、卡片描边 |
-| StatusFree | #16A34A | #22C55E | 空闲充足 |
-| StatusNormal | #F59E0B | #FBBF24 | 较紧张 |
-| StatusBusy | #DC2626 | #EF4444 | 无空 / 已满 |
-
-状态阈值固定：空闲率 ≥50% 为绿，20%—49% 为黄，<20% 为红。
-
-**字体**（系统字体，字号 / 行高）：
-
-| 层级 | 字号 | 字重 | 用途 |
-| --- | --- | --- | --- |
-| Display | 28/36 | Bold | 详情页教室号 |
-| Title | 22/28 | SemiBold | 页面标题 |
-| Subtitle | 17/24 | SemiBold | 卡片标题、教室名 |
-| Body | 15/22 | Regular | 正文 |
-| Caption | 13/18 | Regular | 距离、时间、辅助信息 |
-| Label | 12/16 | Medium | 标签、图例 |
-
-**间距 / 圆角 / 高度**：
-
-- 间距采用 4dp 网格：4 / 8 / 12 / 16 / 24 / 32 / 48
-- 页面左右边距 16dp，卡片内边距 16dp，卡片间距 12dp
-- 圆角：卡片 16dp，按钮/输入框 12dp，Chip 999dp，热力图格子 8dp
-- 高度：默认 0dp 阴影，卡片用 1dp Outline 描边；BottomSheet 顶部圆角 24dp
-
-**图标 / 图片**：
-
-- 使用 Material Symbols Rounded，24dp，颜色与所在文字一致
-- 不使用装饰性插画；空状态可用单个线性图标
-- 图片资源统一 WebP，禁止使用网络占位图
-
-**核心组件规范**：
-
-| 组件 | 规范 |
-| --- | --- |
-| RoomCard | 高约 96dp；第一行教室号（Subtitle）+ 距离（Caption）；第二行空闲时段、容量、设备 Chip；第三行推荐理由（Caption，Primary 色） |
-| EquipmentChip | 高 24dp，圆角 999dp，16dp 图标 + 12sp 文字，底色 SurfaceVariant |
-| TimeFilter | 顶部 SegmentedButton：现在 / 1 小时 / 2 小时，选中项 PrimaryContainer |
-| HeatmapCell | 最小 44×44dp，状态底色 + 教室号（12sp）；对比不足时加 1dp 描边；点击进入详情 |
-| HeatmapLegend | 底部固定图例：绿/黄/红 + 阈值说明，必须同时显示数字，不能只靠颜色 |
-| RoomTimeline | 08:00—22:00 横向时间轴；空闲段浅绿，占用段灰蓝并标注课程简称；当前时间用 2dp Primary 竖线 |
-| EmptyState | 线性图标 + 一句结论 + 一个行动按钮，不堆砌文案 |
-| ErrorState | 说明原因 + 重试按钮；已有缓存内容保留展示 |
-
-**动效**：
-
-- 时长 150—250ms，标准缓动；仅用于页面切换、筛选切换、骨架屏（Shimmer 1.2s）
-- 禁止弹跳、视差、循环装饰动画
-
-**深色模式**：
-
-- 跟随系统，同时提供手动切换；所有颜色走 Theme Token
-- 状态色在深色下提高亮度，对比度 ≥ 4.5:1
-
-**文案风格**：
-
-- 结论先行、短句、不用感叹号、不用「抱歉」
-- 空状态必须给下一步；错误说明原因 + 可执行动作
-- 示例：
-  - 推荐理由：「离你约 120 米 · 未来 2 小时无课」
-  - 空状态：「这栋楼暂时没有符合条件的教室」+「查看 1 小时后」
-  - 错误：「数据加载失败」+「重试」
-
-**无障碍**：
-
-- 触摸区域 ≥48dp；支持系统字体放大；图标按钮必须有 `contentDescription`
-- 热力图与时间轴的信息不能只靠颜色传递，需配合数字或文字
-
-### 8.7 数据与资源
-
-- Mock 数据统一放在 `app/src/main/assets/mock/`，命名为 `buildings.json`、`classrooms.json`、`sessions.json`。
-- Mock 数据由 A 维护，其他人只读；每个文件带 `version` 字段。
-- 不提交 `local.properties`、`*.jks`、`*.apk`、`.idea/`（已在 `.gitignore` 中）。
-- 图片资源放 `res/drawable`，优先 WebP；图标优先使用 Material Icons。
-
-### 8.8 协作节奏
-
-- 每日 10 分钟站会：昨天完成 / 今天计划 / 阻塞点。
-- 接口或数据结构变更当天同步到群，并更新 8.5 节。
-- 每周五为合并节点，合并前跑通主流程。
-- `MainActivity`、导航、主题、`build.gradle.kts` 等公共文件变更需提前在群内说明，避免冲突。
-- 演示录屏、答辩材料统一归档到 `docs/`，由 D 维护。
-
-### 8.9 数据层模块说明（A 负责）
-
-- `domain/`：独立模块，放数据模型、节次常量、空闲算法、排序、推荐理由、Repository 接口与 UseCase，不引用任何 Android API。
-- `data/`：独立模块，放 JSON DTO、`MockAssetDataSource`、`RoomRepositoryImpl` 与周次换算，依赖 `domain`，同样不引用 Android API。
-- `app/`：只保留 UI、导航与 Android 资源，通过 `AndroidTextAssetReader` 实现 `TextAssetReader`，再构造 `RoomRepositoryImpl`。
-- 替换数据源时新增一个 `RoomDataSource` 实现并传给 `RoomRepositoryImpl` 即可，UseCase 和 UI 不用改。
-
-## 九、团队分工（P0）
-
-| 成员 | 角色 | 主责功能 | 主要交付物 |
-| --- | --- | --- | --- |
-| A | 数据与算法 / 架构接口 | F6 模拟数据与数据层、F8 推荐解释规则、F1 排序算法 | 数据模型、Repository 接口、Mock 数据、`freeRooms()` 算法、推荐理由生成器、单元测试 |
-| B | 首页与筛选 | F1 首页列表、F2 时间筛选、F8 推荐理由展示、F7 骨架屏 UI | 首页页面、筛选组件、教室卡片、空状态、骨架屏 |
-| C | 热力图与详情 | F3 教学楼热力图、F4 教室详情页 | 热力图页面、楼层视图、详情页、时间轴组件 |
-| D | 收藏缓存与集成测试 | F5 教室收藏、F7 离线缓存、集成联调、验收测试 | 收藏模块、缓存模块、路由/设置页、集成测试记录、可用性测试数据 |
-
-### 关键接口约定
-
-```
-RoomRepository.getBuildings()
-RoomRepository.getClassrooms()
-RoomRepository.getSessions(classroomId, dayOfWeek)
-RoomRepository.getSessionsForDay(dayOfWeek)
-RoomRepository.getLastUpdated()
-
-GetFreeRoomsUseCase(range: TimeRange, filters: RoomFilters) -> List<RoomCard>
-```
-
-- **F8**：A 产出推荐理由（字符串/结构化），B 只负责展示，避免重复实现。
-- **F7**：B 做骨架屏 UI，D 做缓存策略与断网逻辑，A 负责数据序列化。
+- 依赖方向：`app` → `data` → `domain`，`domain` 保持纯 Kotlin。
+- 页面统一 `XxxScreen` + `XxxViewModel` + `XxxUiState`（当前 ViewModel 与 Screen 放在同一文件）。
+- 类 `PascalCase`，函数与变量 `camelCase`，常量 `UPPER_SNAKE_CASE`，资源文件 `snake_case`。
+- 仓库接口 `CampusRepository`，实现 `CampusRepositoryImpl`；用例 `XxxUseCase`。
+- 业务规则（拥挤度、等待时间、低峰推荐、洗衣排序）放在 `domain` / `data` 层，不写在 Composable 中。
+- 时间在代码中使用 `java.time`；界面展示统一 `HH:mm`。
+- 公共文件（`MainActivity`、导航、主题、`build.gradle.kts`）修改前先同步。
+- 提交前本地必须通过 `.\gradlew.bat assembleDebug`。
 
 ---
 
-## 十、开发排期（4 周）
+## 九、演示账号
 
-| 周次 | 目标 | 主要内容 |
+登录入口在「我的」页面，点击演示账号可自动填入：
+
+| 学号 | 姓名 | 可输入的姓名别名 |
 | --- | --- | --- |
-| 第 1 周 | 接口与骨架并行 | A：数据模型、Mock 数据、Repository 接口、空教室算法雏形；B：首页布局、卡片、筛选控件静态版；C：热力图原型、详情页布局；D：项目路由、收藏/缓存方案、集成环境 |
-| 第 2 周 | P0 主体功能 | A：`freeRooms()`、排序权重、推荐理由、单元测试；B：首页接接口、时间筛选、空状态、骨架屏；C：热力图聚合、楼层视图、详情时间轴；D：收藏持久化、离线缓存、设置页 |
-| 第 3 周 | 联调与体验优化 | A：修接口、补边界测试；B：列表性能、筛选记忆；C：热力图与时间轴优化；D：主导集成联调、断网测试、导航检查 |
-| 第 4 周 | 测试与答辩 | D 主导可用性测试（5—8 人，2 个任务）；全员修 P0 bug；汇总步骤数、完成时间、SUS；A 负责报告中架构与算法部分 |
+| 20230001 | 张三 | `zhangsan`、`zs` |
+| 20230002 | 李四 | `lisi`、`ls` |
+| 20230003 | 王五 | `wangwu`、`ww` |
+
+说明：账号与登录状态仅保存在内存中，重启 App 后需要重新登录；未登录时仍可浏览首页、食堂与洗衣房，只是不显示「我的」订单与提醒。
 
 ---
 
-## 十一、验收标准
+## 十、运行方式
 
-| 成员 | 验收标准 |
-| --- | --- |
-| A | 算法单元测试通过；断网时本地数据可读；接口文档清晰；推荐理由能解释排序 |
-| B | 打开 App 3 秒内看到列表；切换「现在 / 1 小时 / 2 小时」实时更新；无结果有空状态 |
-| C | 热力图颜色与空闲率对应；点教学楼能进楼层；详情页能看出「能不能坐、能坐多久」 |
-| D | 收藏重启不丢；断网不白屏；集成后主流程无阻塞；可用性测试有数据 |
+### 环境要求
 
-**可用性测试任务**：
+- JDK 17
+- Android SDK（compileSdk 37）
+- Android Studio 或命令行 Gradle
 
-1. 找一间现在能自习的教室。
-2. 找一间接下来两小时有插座的空教室。
+### 构建与安装
 
-记录完成时间、步骤数、成功率与 SUS 问卷，并对比原有流程。
+```bash
+# 构建 Debug APK
+.\gradlew.bat assembleDebug
 
----
+# 安装到已连接的设备 / 模拟器
+adb install -r app\build\outputs\apk\debug\app-debug.apk
+```
 
-## 十二、项目状态
+产物路径：`app/build/outputs/apk/debug/app-debug.apk`。
 
-当前迭代范围只包含 P0（F1—F8），P1 / P2 暂不开发，待 P0 验收通过后再评估。
-
-- A（F6、F8、F1 算法）：已在 `feat/a-data-layer` 分支完成 `:domain` / `:data` 模块、assets Mock 数据、Repository、`freeRooms()`、排序权重、推荐理由与单元测试；待 B 接首页、D 接缓存。
-- C（F3、F4）：已在 `feat/c-heatmap-detail` 分支完成可运行示例（Mock 数据），并补充骨架屏、下拉刷新、比例时间轴与自适应网格；待与 A 的数据层、D 的收藏/缓存联调。
-- B（F1、F2、F8 展示、F7 骨架屏 UI）：已在 `feat/F1-home-list` 分支完成首页列表、三档时间筛选、推荐理由展示、骨架 / 空 / 错误态、下拉刷新与 60 秒轮询，并加做筛选记忆与浅深双主题玻璃版式；详情见 [B-progress.md](docs/B-progress.md)。待 D 接收藏与缓存、A 的远程仓库权限。
-- D（F5、F7）：收藏持久化与离线缓存尚未实现。
-- 分支关系：`feat/a-data-layer` 基于 `feat/c-heatmap-detail`；`main` 当前只有项目文档，功能分支待联调后合并。
+`local.properties` 中的 `sdk.dir` 指向本机 Android SDK，不提交到版本库。项目不申请网络权限，全部数据来自本地模拟。
 
 ---
 
-## 十三、设计讨论记录
+## 十一、项目结构
 
-选题与功能规划讨论来源：[DeepSeek 对话分享](https://chat.deepseek.com/share/cja1erfnfit063fkz3)
+```
+work-d/
+├── app/                                  # UI 与 Android 资源
+│   ├── src/main/
+│   │   ├── AndroidManifest.xml
+│   │   ├── java/com/group8/campusspace/
+│   │   │   ├── MainActivity.kt           # 构造仓库并启动 Compose
+│   │   │   ├── navigation/AppNavHost.kt  # 路由：首页 / 食堂 / 档口详情 / 洗衣房 / 我的
+│   │   │   └── ui/
+│   │   │       ├── home/HomeScreen.kt
+│   │   │       ├── canteen/CanteenScreen.kt
+│   │   │       ├── canteen/StoreDetailScreen.kt
+│   │   │       ├── laundry/LaundryScreen.kt
+│   │   │       ├── my/MyScreen.kt
+│   │   │       ├── common/CampusComponents.kt
+│   │   │       ├── common/StoreVisuals.kt
+│   │   │       └── theme/{Color,Theme,Type}.kt
+│   │   └── res/values/{strings,themes}.xml
+│   └── build.gradle.kts
+├── data/                                 # 数据实现
+│   ├── src/main/java/com/group8/campusspace/data/
+│   │   ├── local/MockCampusDataSource.kt # 模拟食堂与洗衣房实时数据
+│   │   ├── repository/CampusRepositoryImpl.kt
+│   │   └── session/SessionStore.kt       # 演示账号
+│   └── build.gradle.kts
+├── domain/                               # 纯 Kotlin 业务模型
+│   ├── src/main/java/com/group8/campusspace/domain/
+│   │   ├── model/CampusModels.kt
+│   │   ├── repository/CampusRepository.kt
+│   │   └── usecase/RecommendQuietSlotsUseCase.kt
+│   └── build.gradle.kts
+├── gradle/libs.versions.toml
+├── build.gradle.kts
+├── settings.gradle.kts
+└── README.md
+```
+
+---
+
+## 十二、模拟数据说明
+
+所有数据由 `MockCampusDataSource` 在本地生成，`CampusRepositoryImpl` 每分钟调用一次 `snapshot()`：
+
+- **档口**：6 家，覆盖一食堂、二食堂、三食堂与教工餐厅；排队人数在基准值附近随机游走，并限制上下界。
+- **外带**：取 4 家档口生成外带状态，包含预计等待、正在制作与已完成数量。
+- **我的订单**：取餐码 `A108`，档口「麻辣香锅」，总时长 12 分钟，倒计时结束后变为可取餐。
+- **洗衣机**：`W-01`—`W-06`，1F 与 2F 各 3 台；`W-03` 为「我的」设备，总时长 38 分钟。
+- **烘干机**：`D-01`—`D-06`，1F 4 台、2F 2 台，单次约 40 分钟。
+- **设备状态**：非「我的」设备会随机开始或结束使用，剩余时间按分钟向上取整。
+- **低峰趋势**：每个档口内置 10:00—19:00 的整点排队序列，详情页据此绘制趋势并计算推荐时段。
+
+模拟数据每次刷新都会重新生成；重启 App 后订单与洗衣计时从头开始。接入真实后端时，只需新增 `CampusRepository` 的实现并在 `MainActivity` 中替换构造参数。
+
+---
+
+## 十三、视觉规范
+
+**风格**：清爽的校园工具型界面，卡片化信息、圆角与轻量渐变，无广告、无装饰性插画。
+
+| Token | 色值 | 用途 |
+| --- | --- | --- |
+| Primary | `#2563EB` | 主按钮、选中态、链接 |
+| HeroGradientStart | `#2563EB` | 首页播报卡渐变起点 |
+| HeroGradientEnd | `#14B8A6` | 首页播报卡渐变终点 |
+| AccentOrange | `#F97316` | 食堂分区与图标底 |
+| AccentTeal | `#14B8A6` | 洗衣房分区与图标底 |
+| StatusFree | `#16A34A` | 空闲、可取餐 |
+| StatusNormal | `#F59E0B` | 一般拥挤、制作中 |
+| StatusBusy | `#DC2626` | 拥挤、错误提示 |
+
+- 圆角：大卡片 26dp，普通卡片 18dp，按钮与输入框 12dp，标签 999dp。
+- 间距：4dp 网格，页面左右边距 16dp，卡片间距 12dp。
+- 字体：系统字体；标题 22sp / 28sp，卡片标题 17sp，正文 15sp，辅助信息 13sp。
+- 状态同时使用文字与颜色表达，避免只靠颜色传递信息；深色模式跟随系统。
+
+---
+
+## 十四、项目状态
+
+当前版本已完成上述 P0 功能，并通过 `.\gradlew.bat assembleDebug` 构建验证：
+
+- 首页、食堂堂食、外带、档口详情、洗衣房、我的页面均可正常进入。
+- 演示账号登录、退出、错误提示可用。
+- 数据每分钟刷新，多页面共享同一快照。
+- 洗衣设备、外带订单与低峰推荐均基于本地模拟数据。

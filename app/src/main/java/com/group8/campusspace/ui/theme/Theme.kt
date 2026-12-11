@@ -6,7 +6,8 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import com.group8.campusspace.domain.model.OccupancyLevel
+import com.group8.campusspace.domain.model.BusyLevel
+import com.group8.campusspace.domain.model.MachineStatus
 
 private val LightColors = lightColorScheme(
     primary = PrimaryBlue,
@@ -52,14 +53,43 @@ fun CampusSpaceTheme(
     )
 }
 
-/** 空闲率对应的状态色，深色模式自动提亮。 */
+/** 拥挤程度的文字色：空闲绿、适中黄、拥挤红。 */
 @Composable
-fun occupancyColor(level: OccupancyLevel): Color {
+fun busyColor(level: BusyLevel): Color {
     val dark = isSystemInDarkTheme()
     return when (level) {
-        OccupancyLevel.FREE -> if (dark) StatusFreeDark else StatusFree
-        OccupancyLevel.NORMAL -> if (dark) StatusNormalDark else StatusNormal
-        OccupancyLevel.BUSY -> if (dark) StatusBusyDark else StatusBusy
+        BusyLevel.IDLE -> if (dark) StatusFreeDark else StatusFree
+        BusyLevel.NORMAL -> if (dark) StatusNormalDark else StatusNormal
+        BusyLevel.BUSY -> if (dark) StatusBusyDark else StatusBusy
+    }
+}
+
+@Composable
+fun busyContainerColor(level: BusyLevel): Color {
+    val dark = isSystemInDarkTheme()
+    return when (level) {
+        BusyLevel.IDLE -> if (dark) FreeContainerDark else FreeContainerLight
+        BusyLevel.NORMAL -> if (dark) NormalContainerDark else NormalContainerLight
+        BusyLevel.BUSY -> if (dark) BusyContainerDarkNew else BusyContainerLightNew
+    }
+}
+
+/** 洗衣设备状态色：空闲绿、运行中蓝。 */
+@Composable
+fun machineColor(status: MachineStatus): Color {
+    val dark = isSystemInDarkTheme()
+    return when (status) {
+        MachineStatus.IDLE -> if (dark) StatusFreeDark else StatusFree
+        MachineStatus.RUNNING -> if (dark) PrimaryBlueDark else PrimaryBlue
+    }
+}
+
+@Composable
+fun machineContainerColor(status: MachineStatus): Color {
+    val dark = isSystemInDarkTheme()
+    return when (status) {
+        MachineStatus.IDLE -> if (dark) FreeContainerDark else FreeContainerLight
+        MachineStatus.RUNNING -> if (dark) PrimaryContainerDark else PrimaryContainerLight
     }
 }
 
@@ -67,4 +97,4 @@ fun occupancyColor(level: OccupancyLevel): Color {
 fun freeContainerColor(): Color = if (isSystemInDarkTheme()) FreeContainerDark else FreeContainerLight
 
 @Composable
-fun busyContainerColor(): Color = if (isSystemInDarkTheme()) BusyContainerDark else BusyContainerLight
+fun normalContainerColor(): Color = if (isSystemInDarkTheme()) NormalContainerDark else NormalContainerLight

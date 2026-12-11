@@ -2,7 +2,7 @@ package com.group8.campusspace.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// 品牌色（README 8.6）
+// 品牌色
 val PrimaryBlue = Color(0xFF2563EB)
 val OnPrimaryLight = Color(0xFFFFFFFF)
 val PrimaryContainerLight = Color(0xFFDBEAFE)
@@ -39,5 +39,23 @@ val StatusBusyDark = Color(0xFFEF4444)
 
 val FreeContainerLight = Color(0xFFDCFCE7)
 val FreeContainerDark = Color(0xFF14351F)
-val BusyContainerLight = Color(0xFFE8EDF3)
-val BusyContainerDark = Color(0xFF232A33)
+val NormalContainerLight = Color(0xFFFEF3C7)
+val NormalContainerDark = Color(0xFF3A2E12)
+val BusyContainerLightNew = Color(0xFFFEE2E2)
+val BusyContainerDarkNew = Color(0xFF3B1919)
+
+// 活泼校园感辅色：用于分区、图标底与进度
+val AccentOrange = Color(0xFFF97316)
+val AccentTeal = Color(0xFF14B8A6)
+val AccentPurple = Color(0xFF8B5CF6)
+val AccentPink = Color(0xFFEC4899)
+val AccentSky = Color(0xFF0EA5E9)
+val AccentOrangeContainer = Color(0xFFFFEDD5)
+val AccentTealContainer = Color(0xFFCCFBF1)
+val AccentPurpleContainer = Color(0xFFEDE9FE)
+val AccentPinkContainer = Color(0xFFFCE7F3)
+val AccentSkyContainer = Color(0xFFE0F2FE)
+
+// 首页渐变
+val HeroGradientStart = Color(0xFF2563EB)
+val HeroGradientEnd = Color(0xFF14B8A6)
